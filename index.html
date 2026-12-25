@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BERLIN_MD</title>
+<meta name="description" content="BERLIN_MD">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--red:#e50914;--red2:#ff2e3f;--bg:#050505;--card:#0d0d10;--line:#26262c;--text:#f5f5f5;--muted:#9a9aa3}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(700px 420px at 50% -80px,rgba(229,9,20,.34),transparent 65%),
+    radial-gradient(520px 360px at 90% 55%,rgba(229,9,20,.13),transparent 65%),
+    radial-gradient(520px 360px at 5% 85%,rgba(120,0,10,.18),transparent 65%)}
+  .wrap{position:relative;max-width:520px;margin:0 auto;padding:26px 16px 44px}
+  .brand{text-align:center;margin-bottom:18px}
+  .brand h1{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:3px;line-height:1;text-transform:uppercase}
+  .brand h1 span{color:var(--red);text-shadow:0 0 18px rgba(229,9,20,.75)}
+  .brand p{margin-top:8px;color:var(--muted);font-size:13px;letter-spacing:4px;text-transform:uppercase}
+  .video-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(229,9,20,.45);
+    box-shadow:0 0 0 1px rgba(255,255,255,.04),0 24px 70px rgba(0,0,0,.85),0 0 46px rgba(229,9,20,.28);background:#000}
+  .video-box video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}
+  .sound-btn{position:absolute;right:12px;bottom:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.62);
+    color:#fff;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.4px;cursor:pointer;backdrop-filter:blur(8px)}
+  .sound-btn:active{transform:scale(.96)}
+  .hd-badge{position:absolute;left:12px;top:12px;background:var(--red);color:#fff;font-size:11px;font-weight:900;
+    letter-spacing:1.5px;padding:5px 9px;border-radius:6px;box-shadow:0 6px 20px rgba(229,9,20,.5)}
+  .code-card{margin-top:22px;background:linear-gradient(180deg,#101014,#0a0a0d);border:1px solid var(--line);
+    border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+  .code-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .code-head span{margin-left:6px;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  pre{padding:22px 18px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+    font-size:clamp(17px,5vw,22px);line-height:1.65;color:#ffd7da;white-space:pre-wrap;word-break:break-word}
+  pre .k{color:var(--red2);font-weight:700}
+  pre .s{color:#8be9a8}
+  .foot{text-align:center;margin-top:26px;color:var(--muted);font-size:12px;letter-spacing:3px;text-transform:uppercase}
+  .foot b{color:#fff}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <h1>BERLIN<span>_MD</span></h1>
+      <p>Owner · BERLIN_MD</p>
+    </header>
+
+    <section class="video-box">
+      <span class="hd-badge">HD</span>
+      <video id="vid" src="video.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+      <button class="sound-btn" id="soundBtn" type="button">🔊 Sound On</button>
+    </section>
+
+    <section class="code-card">
+      <div class="code-head">
+        <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+        <span>Code</span>
+      </div>
+      <!-- CODE YAHAN BADLEIN: neeche wali line mein apna code likhein -->
+<pre><span class="k">const</span> owner = <span class="s">"BERLIN_MD"</span>;</pre>
+    </section>
+
+    <footer class="foot">Powered by <b>BERLIN_MD</b></footer>
+  </main>
+
+<script>
+  const vid = document.getElementById('vid');
+  const btn = document.getElementById('soundBtn');
+  btn.addEventListener('click', () => {
+    vid.muted = !vid.muted;
+    if (!vid.muted) vid.play();
+    btn.textContent = vid.muted ? '🔊 Sound On' : '🔇 Sound Off';
+  });
+  vid.addEventListener('click', () => {
+    if (vid.paused) vid.play(); else vid.pause();
+  });
+</script>
+</body>
+</html>
