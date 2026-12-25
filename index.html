@@ -182,31 +182,51 @@ public class BerlinVideo {
   const codeOut = document.getElementById('codeOut');
   let currentUrl = null;
 
-  // ---- Machine typing effect ----
+  // ---- Video ke sath sync typing ----
+  // Jitni video chalegi, utna code neeche likhta jayega.
+  // Video pause = typing pause, seek = code bhi wahi, end = pura code.
   const defaultCode = codeOut.textContent.replace(/\s+$/,'');
-  let typeTimer = null;
-  function typeCode(fullText) {
-    if (typeTimer) clearTimeout(typeTimer);
-    codeOut.textContent = '';
-    const textSpan = document.createElement('span');
-    const cursor = document.createElement('span');
-    cursor.className = 'cursor';
-    cursor.textContent = '▋';
-    codeOut.append(textSpan, cursor);
-    let i = 0;
-    function step() {
-      // ek sath 5-8 harf, machine jaisi speed
-      const chunk = 5 + Math.floor(Math.random() * 4);
-      i = Math.min(fullText.length, i + chunk);
-      textSpan.textContent = fullText.slice(0, i);
-      if (i >= fullText.length) { typeTimer = null; return; }
-      const ch = fullText[i - 1];
-      const delay = ch === '\n' ? 45 : 6 + Math.random() * 8;
-      typeTimer = setTimeout(step, delay);
+  let fullCode = defaultCode;
+  codeOut.textContent = '';
+  const textSpan = document.createElement('span');
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  cursor.textContent = '▋';
+  codeOut.append(textSpan, cursor);
+  let lastChars = -1;
+  function renderCode() {
+    let chars;
+    if (vid.ended) {
+      chars = fullCode.length;
+    } else if (isFinite(vid.duration) && vid.duration > 0) {
+      const progress = Math.min(1, Math.max(0, vid.currentTime / vid.duration));
+      chars = Math.floor(progress * fullCode.length);
+    } else {
+      chars = 0;
     }
-    step();
+    if (chars !== lastChars) {
+      lastChars = chars;
+      textSpan.textContent = fullCode.slice(0, chars);
+    }
   }
-  typeCode(defaultCode);
+  let rafId = null;
+  function tick() {
+    renderCode();
+    if (!vid.paused && !vid.ended) rafId = requestAnimationFrame(tick);
+    else rafId = null;
+  }
+  function startTick() { if (rafId === null) rafId = requestAnimationFrame(tick); }
+  vid.addEventListener('play', startTick);
+  vid.addEventListener('playing', startTick);
+  vid.addEventListener('pause', renderCode);
+  vid.addEventListener('seeking', renderCode);
+  vid.addEventListener('seeked', renderCode);
+  vid.addEventListener('timeupdate', renderCode);
+  vid.addEventListener('loadedmetadata', renderCode);
+  vid.addEventListener('durationchange', renderCode);
+  vid.addEventListener('ended', renderCode);
+  renderCode();
+  if (!vid.paused) startTick();
 
   uploadBtn.addEventListener('click', () => fileInput.click());
 
@@ -224,9 +244,10 @@ public class BerlinVideo {
     const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     fileInfo.textContent = file.name + ' · ' + sizeMb + ' MB';
     const javaName = file.name.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    const newCode = defaultCode.replace('"video.mp4"', '"' + javaName + '"')
+    fullCode = defaultCode.replace('"video.mp4"', '"' + javaName + '"')
       + '\n\n// File: ' + file.name + ' (' + sizeMb + ' MB)';
-    typeCode(newCode);
+    lastChars = -1;
+    renderCode();
   });
 </script>
 </body>
