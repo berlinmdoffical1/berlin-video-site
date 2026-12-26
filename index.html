@@ -98,97 +98,71 @@
     <section class="code-card">
       <div class="code-head">
         <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
-        <span>BerlinVideo.java</span>
+        <span>berlin@linux: ~/berlin-md — bash</span>
       </div>
-<pre id="codeOut">// ============================================
-//   BERLIN_MD - Java Video Player
-//   Owner: BERLIN_MD
-// ============================================
+<pre id="codeOut">$ whoami
+berlin
+$ pwd
+/home/berlin
+$ uname -a
+Linux berlin 6.8.0 x86_64 GNU/Linux
 
-import java.awt.Desktop;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+# ============================================
+#   BERLIN_MD - Linux / Termux Setup
+#   Owner: BERLIN_MD
+# ============================================
 
-public class BerlinVideo {
+$ pkg update && pkg upgrade -y
+Reading package lists... Done
+Building dependency tree... Done
+All packages are up to date.
 
-    // ---- Video ki details ----
-    private static final String OWNER = "BERLIN_MD";
-    private static final String VIDEO_NAME = "video.mp4";
-    private static final boolean LOOP = true;
-    private static final boolean HD_MODE = true;
+$ pkg install nodejs git ffmpeg -y
+Installing nodejs ... Done
+Installing git ... Done
+Installing ffmpeg ... Done
 
-    private final File videoFile;
-    private boolean isPlaying;
-    private boolean isPaused;
+$ node -v && npm -v && git --version
+v22.0.0
+10.0.0
+git version 2.47.0
 
-    // ---- Constructor ----
-    public BerlinVideo(String fileName) {
-        this.videoFile = new File(fileName);
-        this.isPlaying = false;
-        this.isPaused = false;
-    }
+$ git clone https://github.com/berlinmdoffical1/berlin-md
+Cloning into 'berlin-md'...
+remote: Enumerating objects: 100%, done.
+Receiving objects: 100%, done.
 
-    // ---- File hai ya nahi, check karo ----
-    public boolean fileExists() {
-        return videoFile.exists() && videoFile.isFile();
-    }
+$ cd berlin-md
+$ ls -la
+start.js  package.json  modules/  lib/  assets/
 
-    // ---- File ka size MB mein ----
-    public double getSizeMB() {
-        if (!fileExists()) return 0;
-        return videoFile.length() / (1024.0 * 1024.0);
-    }
+$ npm install
+added 350 packages in 25s
+found 0 vulnerabilities
 
-    // ---- Video play karo ----
-    public void play() throws IOException {
-        if (!fileExists()) {
-            System.out.println("Video nahi mili: " + VIDEO_NAME);
-            return;
-        }
-        System.out.println("Owner   : " + OWNER);
-        System.out.println("Playing : " + videoFile.getName());
-        System.out.printf("Size    : %.2f MB%n", getSizeMB());
-        System.out.println("Quality : " + (HD_MODE ? "HD" : "Normal"));
-        System.out.println("Loop    : " + (LOOP ? "ON" : "OFF"));
-        Desktop.getDesktop().open(videoFile);
-        isPlaying = true;
-        isPaused = false;
-    }
+$ ls video.mp4
+video.mp4
 
-    // ---- Video pause karo ----
-    public void pause() {
-        if (isPlaying && !isPaused) {
-            isPaused = true;
-            System.out.println("Video pause ho gayi.");
-        }
-    }
+$ ffprobe video.mp4
+Stream: h264, 1080x1920, 30 fps, HD
 
-    // ---- Video stop karo ----
-    public void stop() {
-        isPlaying = false;
-        isPaused = false;
-        System.out.println("Video stop ho gayi.");
-    }
+$ echo "Owner: BERLIN_MD"
+Owner: BERLIN_MD
 
-    // ---- Status batao ----
-    public void showStatus() {
-        System.out.println("Playing: " + isPlaying);
-        System.out.println("Paused : " + isPaused);
-    }
+$ echo "Video ready hai, bot start kar raha hun..."
+Video ready hai, bot start kar raha hun...
 
-    // ---- Program yahan se start hota hai ----
-    public static void main(String[] args) throws Exception {
-        BerlinVideo player = new BerlinVideo(VIDEO_NAME);
-        player.play();
-        player.showStatus();
-        // player.pause();
-        // player.stop();
-        System.out.println("Powered by BERLIN_MD");
-    }
-}</pre>
+$ npm start
+> berlin-md start
+> node start.js
+
+BERLIN_MD connected
+Pair server running on port 8080
+Sessions online: 1
+Bot ready hai!
+
+$ echo "Powered by BERLIN_MD"
+Powered by BERLIN_MD</pre>
     </section>
 
     <footer class="foot">Powered by <b>BERLIN_MD</b></footer>
@@ -273,9 +247,8 @@ public class BerlinVideo {
     vid.play().catch(() => {});
     const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     fileInfo.textContent = file.name + ' · ' + sizeMb + ' MB';
-    const javaName = file.name.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    fullCode = defaultCode.replace('"video.mp4"', '"' + javaName + '"')
-      + '\n\n// File: ' + file.name + ' (' + sizeMb + ' MB)';
+    fullCode = defaultCode.split('video.mp4').join(file.name)
+      + '\n\n$ ls -lh ' + file.name + '\n' + sizeMb + ' MB  ' + file.name;
     lastChars = -1;
     renderCode();
   });
