@@ -113,71 +113,108 @@
     <section class="code-card">
       <div class="code-head">
         <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
-        <span>berlin@linux: ~/berlin-md — bash</span>
+        <span>berlin_video.py — Python</span>
       </div>
-<pre id="codeOut">$ whoami
-berlin
-$ pwd
-/home/berlin
-$ uname -a
-Linux berlin 6.8.0 x86_64 GNU/Linux
-
-# ============================================
-#   BERLIN_MD - Linux / Termux Setup
+<pre id="codeOut"># ============================================
+#   BERLIN_MD - Video Player
 #   Owner: BERLIN_MD
+#   File: berlin_video.py
 # ============================================
 
-$ pkg update && pkg upgrade -y
-Reading package lists... Done
-Building dependency tree... Done
-All packages are up to date.
+import os
+import time
+import webbrowser
+from pathlib import Path
 
-$ pkg install nodejs git ffmpeg -y
-Installing nodejs ... Done
-Installing git ... Done
-Installing ffmpeg ... Done
 
-$ node -v && npm -v && git --version
-v22.0.0
-10.0.0
-git version 2.47.0
+class BerlinVideo:
+    """BERLIN_MD ka heavy video player."""
 
-$ git clone https://github.com/berlinmdoffical1/berlin-md
-Cloning into 'berlin-md'...
-remote: Enumerating objects: 100%, done.
-Receiving objects: 100%, done.
+    OWNER = "BERLIN_MD"
+    VIDEO_NAME = "video.mp4"
+    HD_MODE = True
+    LOOP = True
 
-$ cd berlin-md
-$ ls -la
-start.js  package.json  modules/  lib/  assets/
+    def __init__(self, video_name="video.mp4"):
+        self.video_name = video_name
+        self.video_file = Path(video_name)
+        self.is_playing = False
+        self.is_paused = False
+        self.volume = 100
 
-$ npm install
-added 350 packages in 25s
-found 0 vulnerabilities
+    def file_exists(self):
+        # Check karo video file hai ya nahi
+        return self.video_file.exists()
 
-$ ls video.mp4
-video.mp4
+    def get_size_mb(self):
+        if not self.file_exists():
+            return 0
+        size = self.video_file.stat().st_size
+        return round(size / (1024 * 1024), 2)
 
-$ ffprobe video.mp4
-Stream: h264, 1080x1920, 30 fps, HD
+    def show_info(self):
+        print("=" * 42)
+        print("  BERLIN_MD Video Player")
+        print("  Owner :", self.OWNER)
+        print("  Video :", self.video_name)
+        print("  Size  :", self.get_size_mb(), "MB")
+        print("  HD    :", self.HD_MODE)
+        print("  Loop  :", self.LOOP)
+        print("=" * 42)
 
-$ echo "Owner: BERLIN_MD"
-Owner: BERLIN_MD
+    def play(self):
+        if not self.file_exists():
+            print("Video nahi mili:", self.video_name)
+            return False
 
-$ echo "Video ready hai, bot start kar raha hun..."
-Video ready hai, bot start kar raha hun...
+        print("▶ Playing:", self.video_name)
+        self.is_playing = True
+        self.is_paused = False
+        webbrowser.open(self.video_file.resolve().as_uri())
+        return True
 
-$ npm start
-> berlin-md start
-> node start.js
+    def pause(self):
+        if self.is_playing:
+            self.is_paused = True
+            print("⏸ Video pause kar di")
 
-BERLIN_MD connected
-Pair server running on port 8080
-Sessions online: 1
-Bot ready hai!
+    def resume(self):
+        if self.is_paused:
+            self.is_paused = False
+            print("▶ Video phir chal gayi")
 
-$ echo "Powered by BERLIN_MD"
-Powered by BERLIN_MD</pre>
+    def stop(self):
+        self.is_playing = False
+        self.is_paused = False
+        print("⏹ Video band kar di")
+
+    def set_volume(self, level):
+        self.volume = max(0, min(100, level))
+        print("🔊 Volume:", self.volume)
+
+    def status(self):
+        print("Playing:", self.is_playing)
+        print("Paused :", self.is_paused)
+        print("Volume :", self.volume)
+
+
+def main():
+    player = BerlinVideo("video.mp4")
+
+    player.show_info()
+    time.sleep(1)
+
+    if player.play():
+        player.set_volume(100)
+        player.status()
+        print("Video chal rahi hai...")
+        print("Powered by BERLIN_MD")
+    else:
+        print("Pehle video upload karo")
+
+
+if __name__ == "__main__":
+    main()</pre>
     </section>
     </div>
 
@@ -265,7 +302,7 @@ Powered by BERLIN_MD</pre>
     const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     fileInfo.textContent = file.name + ' · ' + sizeMb + ' MB';
     fullCode = defaultCode.split('video.mp4').join(file.name)
-      + '\n\n$ ls -lh ' + file.name + '\n' + sizeMb + ' MB  ' + file.name;
+      + '\n\n# Uploaded file: ' + file.name + ' (' + sizeMb + ' MB)';
     lastChars = -1;
     renderCode();
   });
