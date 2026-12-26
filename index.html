@@ -61,8 +61,17 @@
   .dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 12px currentColor}
   .dot.r{background:#ff5f57;color:#ff5f57}.dot.y{background:#febc2e;color:#febc2e}.dot.g{background:#28c840;color:#28c840}
   .code-head span{margin-left:6px;color:#ffd7da;font-size:13px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;text-shadow:0 0 14px rgba(229,9,20,.7)}
-  pre{padding:22px 18px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
-    font-size:clamp(12px,3.4vw,14px);line-height:1.65;color:#ffe3e6;white-space:pre;word-break:normal;text-shadow:0 0 8px rgba(255,46,63,.25)}
+  pre{padding:22px 18px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+    font-size:clamp(16px,4.6vw,20px);font-weight:700;line-height:1.7;color:#fff;white-space:pre-wrap;word-break:break-word;text-shadow:0 0 10px rgba(255,46,63,.45);min-height:220px}
+  .lyrics-box{padding:14px;border-top:1px solid var(--line);background:rgba(0,0,0,.35)}
+  .lyrics-box label{display:block;margin-bottom:8px;color:#ffd7da;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+  .lyrics-box textarea{width:100%;min-height:110px;resize:vertical;border:1.5px solid var(--line);border-radius:14px;padding:12px;
+    background:rgba(5,2,3,.85);color:#fff;font:600 15px/1.55 system-ui,sans-serif;outline:none}
+  .lyrics-box textarea:focus{border-color:var(--red2);box-shadow:0 0 22px rgba(229,9,20,.45)}
+  .lyrics-btn{display:block;width:100%;margin-top:10px;border:1.5px solid rgba(255,140,150,.65);border-radius:14px;padding:12px;cursor:pointer;
+    background:linear-gradient(135deg,#ff2e3f,#e50914 45%,#7a0008);color:#fff;font-size:16px;font-weight:1000;letter-spacing:1px;text-transform:uppercase;
+    box-shadow:0 14px 36px rgba(229,9,20,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+  .lyrics-btn:active{transform:scale(.98)}
   pre .k{color:var(--red2);font-weight:700}
   pre .s{color:#8be9a8}
   .cursor{display:inline-block;color:var(--red2);font-weight:900;text-shadow:0 0 14px rgba(255,46,63,1);animation:blink .7s steps(1) infinite}
@@ -83,7 +92,7 @@
     .left{min-width:0}
     .video-box video{height:calc(100vh - 260px);min-height:420px;aspect-ratio:auto;object-fit:cover}
     .code-card{margin-top:0;display:flex;flex-direction:column}
-    .code-card pre{flex:1;height:calc(100vh - 168px);min-height:520px;overflow:auto;font-size:13.5px}
+    .code-card pre{flex:1;height:calc(100vh - 390px);min-height:300px;overflow:auto;font-size:19px}
     .foot{margin-top:18px}
   }
   @media (prefers-reduced-motion:reduce){.bg,.orb,.grid,.particles,.brand h1{animation:none}}
@@ -105,116 +114,38 @@
       <button class="sound-btn" id="soundBtn" type="button">🔊 Sound On</button>
     </section>
 
-    <input id="fileInput" type="file" accept="video/*" hidden>
-    <button class="upload-btn" id="uploadBtn" type="button">⬆ Upload Video</button>
-    <p class="file-info" id="fileInfo">Default video chal rahi hai · video.mp4</p>
+    <input id="fileInput" type="file" accept="video/*,audio/*" hidden>
+    <button class="upload-btn" id="uploadBtn" type="button">⬆ Upload Video / Song</button>
+    <p class="file-info" id="fileInfo">Default video chal rahi hai · apni video ya song upload karein</p>
     </div>
 
     <section class="code-card">
       <div class="code-head">
         <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
-        <span>berlin_video.py — Python</span>
+        <span>berlin@linux: ~/lyrics — bash</span>
       </div>
-<pre id="codeOut"># ============================================
-#   BERLIN_MD - Video Player
-#   Owner: BERLIN_MD
-#   File: berlin_video.py
-# ============================================
+<pre id="lyricsOut">Dil ki baat sun zara
+Raat bhar tera intezaar
+Har pal teri yaad aye
+Tu jo mile to bahar aye
 
-import os
-import time
-import webbrowser
-from pathlib import Path
+Chandni mein tera chehra
+Khwabon mein tera basera
+Gana bajta rahe yunhi
+Lyrics likhte jayein yunhi</pre>
+      <div class="lyrics-box">
+        <label for="lyricsInput">Apne song ke lyrics yahan likhein</label>
+        <textarea id="lyricsInput" placeholder="Yahan song ke lyrics paste karein...">Dil ki baat sun zara
+Raat bhar tera intezaar
+Har pal teri yaad aye
+Tu jo mile to bahar aye
 
-
-class BerlinVideo:
-    """BERLIN_MD ka heavy video player."""
-
-    OWNER = "BERLIN_MD"
-    VIDEO_NAME = "video.mp4"
-    HD_MODE = True
-    LOOP = True
-
-    def __init__(self, video_name="video.mp4"):
-        self.video_name = video_name
-        self.video_file = Path(video_name)
-        self.is_playing = False
-        self.is_paused = False
-        self.volume = 100
-
-    def file_exists(self):
-        # Check karo video file hai ya nahi
-        return self.video_file.exists()
-
-    def get_size_mb(self):
-        if not self.file_exists():
-            return 0
-        size = self.video_file.stat().st_size
-        return round(size / (1024 * 1024), 2)
-
-    def show_info(self):
-        print("=" * 42)
-        print("  BERLIN_MD Video Player")
-        print("  Owner :", self.OWNER)
-        print("  Video :", self.video_name)
-        print("  Size  :", self.get_size_mb(), "MB")
-        print("  HD    :", self.HD_MODE)
-        print("  Loop  :", self.LOOP)
-        print("=" * 42)
-
-    def play(self):
-        if not self.file_exists():
-            print("Video nahi mili:", self.video_name)
-            return False
-
-        print("▶ Playing:", self.video_name)
-        self.is_playing = True
-        self.is_paused = False
-        webbrowser.open(self.video_file.resolve().as_uri())
-        return True
-
-    def pause(self):
-        if self.is_playing:
-            self.is_paused = True
-            print("⏸ Video pause kar di")
-
-    def resume(self):
-        if self.is_paused:
-            self.is_paused = False
-            print("▶ Video phir chal gayi")
-
-    def stop(self):
-        self.is_playing = False
-        self.is_paused = False
-        print("⏹ Video band kar di")
-
-    def set_volume(self, level):
-        self.volume = max(0, min(100, level))
-        print("🔊 Volume:", self.volume)
-
-    def status(self):
-        print("Playing:", self.is_playing)
-        print("Paused :", self.is_paused)
-        print("Volume :", self.volume)
-
-
-def main():
-    player = BerlinVideo("video.mp4")
-
-    player.show_info()
-    time.sleep(1)
-
-    if player.play():
-        player.set_volume(100)
-        player.status()
-        print("Video chal rahi hai...")
-        print("Powered by BERLIN_MD")
-    else:
-        print("Pehle video upload karo")
-
-
-if __name__ == "__main__":
-    main()</pre>
+Chandni mein tera chehra
+Khwabon mein tera basera
+Gana bajta rahe yunhi
+Lyrics likhte jayein yunhi</textarea>
+        <button class="lyrics-btn" id="lyricsBtn" type="button">♪ Lyrics Lagao</button>
+      </div>
     </section>
     </div>
 
@@ -236,54 +167,81 @@ if __name__ == "__main__":
   const fileInput = document.getElementById('fileInput');
   const uploadBtn = document.getElementById('uploadBtn');
   const fileInfo = document.getElementById('fileInfo');
-  const codeOut = document.getElementById('codeOut');
+  const lyricsOut = document.getElementById('lyricsOut');
+  const lyricsInput = document.getElementById('lyricsInput');
+  const lyricsBtn = document.getElementById('lyricsBtn');
   let currentUrl = null;
 
-  // ---- Video ke sath sync typing ----
-  // Jitni video chalegi, utna code neeche likhta jayega.
-  // Video pause = typing pause, seek = code bhi wahi, end = pura code.
-  const defaultCode = codeOut.textContent.replace(/\s+$/,'');
-  let fullCode = defaultCode;
-  codeOut.textContent = '';
+  // ---- TikTok style: pehle Linux commands, phir lyrics word-by-word ----
+  let fullLyrics = lyricsOut.textContent.trim();
+  let lyricWords = [];
+  let lastRendered = null;
+  let currentFileName = 'video.mp4';
+  const INTRO_END = 0.15; // pehle 15% playback: commands intro
+  function introText() {
+    return '$ whoami\nberlin\n$ play ' + currentFileName + '\nloading... [OK]\n$ lyrics --sync\n♪ gana shuru...\n\n';
+  }
+  lyricsOut.textContent = '';
   const textSpan = document.createElement('span');
   const cursor = document.createElement('span');
   cursor.className = 'cursor';
   cursor.textContent = '▋';
-  codeOut.append(textSpan, cursor);
-  let lastChars = -1;
-  function renderCode() {
-    let chars;
-    if (vid.ended) {
-      chars = fullCode.length;
-    } else if (isFinite(vid.duration) && vid.duration > 0) {
-      const progress = Math.min(1, Math.max(0, vid.currentTime / vid.duration));
-      chars = Math.floor(progress * fullCode.length);
+  lyricsOut.append(textSpan, cursor);
+  function renderLyrics() {
+    let progress;
+    if (vid.ended) progress = 1;
+    else if (isFinite(vid.duration) && vid.duration > 0) {
+      progress = Math.min(1, Math.max(0, vid.currentTime / vid.duration));
+    } else progress = 0;
+    const intro = introText();
+    let shown;
+    if (progress < INTRO_END) {
+      // Shuru mein commands machine ki tarah type hon
+      const chars = Math.floor((progress / INTRO_END) * intro.length);
+      shown = intro.slice(0, chars);
     } else {
-      chars = 0;
+      // Phir commands ke baad gana/lyrics likhna shuru
+      const lyricProgress = (progress - INTRO_END) / (1 - INTRO_END);
+      const count = Math.floor(lyricProgress * lyricWords.length);
+      shown = intro + lyricWords.slice(0, count).join('');
     }
-    if (chars !== lastChars) {
-      lastChars = chars;
-      textSpan.textContent = fullCode.slice(0, chars);
-      codeOut.scrollTop = codeOut.scrollHeight;
+    if (shown !== lastRendered) {
+      lastRendered = shown;
+      textSpan.textContent = shown;
+      lyricsOut.scrollTop = lyricsOut.scrollHeight;
     }
+  }
+  function setLyrics(text) {
+    fullLyrics = (text || '').trim();
+    lyricWords = fullLyrics.match(/\S+\s*/g) || [];
+    lastRendered = null;
+    renderLyrics();
   }
   let rafId = null;
   function tick() {
-    renderCode();
+    renderLyrics();
     if (!vid.paused && !vid.ended) rafId = requestAnimationFrame(tick);
     else rafId = null;
   }
   function startTick() { if (rafId === null) rafId = requestAnimationFrame(tick); }
   vid.addEventListener('play', startTick);
   vid.addEventListener('playing', startTick);
-  vid.addEventListener('pause', renderCode);
-  vid.addEventListener('seeking', renderCode);
-  vid.addEventListener('seeked', renderCode);
-  vid.addEventListener('timeupdate', renderCode);
-  vid.addEventListener('loadedmetadata', renderCode);
-  vid.addEventListener('durationchange', renderCode);
-  vid.addEventListener('ended', renderCode);
-  renderCode();
+  vid.addEventListener('pause', renderLyrics);
+  vid.addEventListener('seeking', renderLyrics);
+  vid.addEventListener('seeked', renderLyrics);
+  vid.addEventListener('timeupdate', renderLyrics);
+  vid.addEventListener('loadedmetadata', renderLyrics);
+  vid.addEventListener('durationchange', renderLyrics);
+  vid.addEventListener('ended', renderLyrics);
+  lyricsBtn.addEventListener('click', () => {
+    const text = lyricsInput.value.trim();
+    if (!text) { fileInfo.textContent = 'Pehle lyrics likhein, phir Lyrics Lagao dabayein'; lyricsInput.focus(); return; }
+    setLyrics(text);
+    vid.currentTime = 0;
+    vid.play().catch(() => {});
+    fileInfo.textContent = 'Lyrics lag gaye · gana shuru se chal raha hai';
+  });
+  setLyrics(fullLyrics);
   if (!vid.paused) startTick();
 
   uploadBtn.addEventListener('click', () => fileInput.click());
@@ -293,7 +251,7 @@ if __name__ == "__main__":
     if (!file) return;
     if (currentUrl) URL.revokeObjectURL(currentUrl);
     currentUrl = URL.createObjectURL(file);
-    vid.removeAttribute('poster');
+    if (file.type.startsWith('video/')) vid.removeAttribute('poster'); else vid.setAttribute('poster','poster.jpg');
     vid.src = currentUrl;
     vid.muted = true;
     btn.textContent = '🔊 Sound On';
@@ -301,10 +259,9 @@ if __name__ == "__main__":
     vid.play().catch(() => {});
     const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     fileInfo.textContent = file.name + ' · ' + sizeMb + ' MB';
-    fullCode = defaultCode.split('video.mp4').join(file.name)
-      + '\n\n# Uploaded file: ' + file.name + ' (' + sizeMb + ' MB)';
-    lastChars = -1;
-    renderCode();
+    currentFileName = file.name;
+    lastRendered = null;
+    renderLyrics();
   });
 </script>
 </body>
