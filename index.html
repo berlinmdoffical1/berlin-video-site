@@ -134,7 +134,7 @@ Khwabon mein tera basera
 Gana bajta rahe yunhi
 Lyrics likhte jayein yunhi</pre>
       <div class="lyrics-box">
-        <label for="lyricsInput">Apne song ke lyrics yahan likhein</label>
+        <label for="lyricsInput">Auto lyrics na chalein to yahan paste karein</label>
         <textarea id="lyricsInput" placeholder="Yahan song ke lyrics paste karein...">Dil ki baat sun zara
 Raat bhar tera intezaar
 Har pal teri yaad aye
@@ -144,7 +144,8 @@ Chandni mein tera chehra
 Khwabon mein tera basera
 Gana bajta rahe yunhi
 Lyrics likhte jayein yunhi</textarea>
-        <button class="lyrics-btn" id="lyricsBtn" type="button">♪ Lyrics Lagao</button>
+        <button class="lyrics-btn" id="lyricsBtn" type="button">♪ Lyrics Lagao (paste wale)</button>
+        <p class="file-info" id="autoStatus">Video/song upload karein — AI gana sun kar lyrics khud likhega, jo word bola jayega wohi usi waqt ayega</p>
       </div>
     </section>
     </div>
@@ -172,14 +173,18 @@ Lyrics likhte jayein yunhi</textarea>
   const lyricsBtn = document.getElementById('lyricsBtn');
   let currentUrl = null;
 
-  // ---- TikTok style: pehle Linux commands, phir lyrics word-by-word ----
+  // ---- TikTok style: pehle commands, phir jo bola jaye wohi likha aye ----
+  const autoStatus = document.getElementById('autoStatus');
   let fullLyrics = lyricsOut.textContent.trim();
   let lyricWords = [];
+  let timedWords = null; // [{text,start,end}] AI transcription se
+  let mode = 'paste'; // paste | loading | auto
   let lastRendered = null;
   let currentFileName = 'video.mp4';
-  const INTRO_END = 0.15; // pehle 15% playback: commands intro
+  let currentFile = null;
+  const INTRO_END = 0.15;
   function introText() {
-    return '$ whoami\nberlin\n$ play ' + currentFileName + '\nloading... [OK]\n$ lyrics --sync\n♪ gana shuru...\n\n';
+    return '$ whoami\nberlin\n$ play ' + currentFileName + '\nloading... [OK]\n$ lyrics --auto-sync\n♪ gana sun raha hun...\n\n';
   }
   lyricsOut.textContent = '';
   const textSpan = document.createElement('span');
@@ -188,22 +193,39 @@ Lyrics likhte jayein yunhi</textarea>
   cursor.textContent = '▋';
   lyricsOut.append(textSpan, cursor);
   function renderLyrics() {
-    let progress;
-    if (vid.ended) progress = 1;
-    else if (isFinite(vid.duration) && vid.duration > 0) {
-      progress = Math.min(1, Math.max(0, vid.currentTime / vid.duration));
-    } else progress = 0;
+    const t = vid.currentTime || 0;
     const intro = introText();
     let shown;
-    if (progress < INTRO_END) {
-      // Shuru mein commands machine ki tarah type hon
-      const chars = Math.floor((progress / INTRO_END) * intro.length);
-      shown = intro.slice(0, chars);
+    if (mode === 'auto' && timedWords) {
+      // Commands pehle ~3 second type hon, phir har word apne time par
+      const introChars = Math.floor(Math.min(1, t / 3) * intro.length);
+      shown = intro.slice(0, introChars);
+      if (t >= 2) {
+        let words = '';
+        for (const w of timedWords) {
+          if (t >= w.end) words += w.text + ' ';
+          else if (t >= w.start) { // word bolte hue type ho
+            const part = Math.max(1, Math.ceil(((t - w.start) / Math.max(0.05, w.end - w.start)) * w.text.length));
+            words += w.text.slice(0, part);
+            break;
+          } else break;
+        }
+        shown = intro + words;
+      }
+    } else if (mode === 'loading') {
+      const introChars = Math.floor(Math.min(1, t / 3) * intro.length);
+      shown = intro.slice(0, introChars) + (t >= 3 ? '⏳ AI gana sun raha hai, lyrics tayyar ho rahe hain...' : '');
     } else {
-      // Phir commands ke baad gana/lyrics likhna shuru
-      const lyricProgress = (progress - INTRO_END) / (1 - INTRO_END);
-      const count = Math.floor(lyricProgress * lyricWords.length);
-      shown = intro + lyricWords.slice(0, count).join('');
+      let progress;
+      if (vid.ended) progress = 1;
+      else if (isFinite(vid.duration) && vid.duration > 0) progress = Math.min(1, Math.max(0, t / vid.duration));
+      else progress = 0;
+      if (progress < INTRO_END) {
+        shown = intro.slice(0, Math.floor((progress / INTRO_END) * intro.length));
+      } else {
+        const count = Math.floor(((progress - INTRO_END) / (1 - INTRO_END)) * lyricWords.length);
+        shown = intro + lyricWords.slice(0, count).join('');
+      }
     }
     if (shown !== lastRendered) {
       lastRendered = shown;
@@ -212,37 +234,91 @@ Lyrics likhte jayein yunhi</textarea>
     }
   }
   function setLyrics(text) {
+    mode = 'paste'; timedWords = null;
     fullLyrics = (text || '').trim();
     lyricWords = fullLyrics.match(/\S+\s*/g) || [];
-    lastRendered = null;
-    renderLyrics();
+    lastRendered = null; renderLyrics();
   }
   let rafId = null;
-  function tick() {
-    renderLyrics();
-    if (!vid.paused && !vid.ended) rafId = requestAnimationFrame(tick);
-    else rafId = null;
-  }
+  function tick() { renderLyrics(); if (!vid.paused && !vid.ended) rafId = requestAnimationFrame(tick); else rafId = null; }
   function startTick() { if (rafId === null) rafId = requestAnimationFrame(tick); }
-  vid.addEventListener('play', startTick);
-  vid.addEventListener('playing', startTick);
-  vid.addEventListener('pause', renderLyrics);
-  vid.addEventListener('seeking', renderLyrics);
-  vid.addEventListener('seeked', renderLyrics);
-  vid.addEventListener('timeupdate', renderLyrics);
-  vid.addEventListener('loadedmetadata', renderLyrics);
-  vid.addEventListener('durationchange', renderLyrics);
-  vid.addEventListener('ended', renderLyrics);
+  ['play','playing'].forEach(e => vid.addEventListener(e, startTick));
+  ['pause','seeking','seeked','timeupdate','loadedmetadata','durationchange','ended'].forEach(e => vid.addEventListener(e, renderLyrics));
   lyricsBtn.addEventListener('click', () => {
     const text = lyricsInput.value.trim();
     if (!text) { fileInfo.textContent = 'Pehle lyrics likhein, phir Lyrics Lagao dabayein'; lyricsInput.focus(); return; }
-    setLyrics(text);
-    vid.currentTime = 0;
-    vid.play().catch(() => {});
-    fileInfo.textContent = 'Lyrics lag gaye · gana shuru se chal raha hai';
+    setLyrics(text); vid.currentTime = 0; vid.play().catch(() => {});
+    fileInfo.textContent = 'Paste wale lyrics lag gaye';
   });
   setLyrics(fullLyrics);
   if (!vid.paused) startTick();
+
+  // ---- AI auto transcription: Whisper (Transformers.js) browser mein ----
+  let transcriberPromise = null;
+  function loadTranscriber() {
+    if (!transcriberPromise) {
+      transcriberPromise = (async () => {
+        const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2');
+        env.allowLocalModels = false;
+        return pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+          dtype: 'q8',
+          progress_callback: (pr) => {
+            if (pr && pr.status === 'progress' && pr.file) {
+              autoStatus.textContent = '⏳ AI model download ho raha hai... ' + Math.round(pr.progress || 0) + '% (pehli dafa time lagega)';
+            }
+          }
+        });
+      })();
+    }
+    return transcriberPromise;
+  }
+  async function decodeTo16k(file) {
+    const buf = await file.arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const audio = await ctx.decodeAudioData(buf);
+    ctx.close();
+    const len = Math.ceil(audio.duration * 16000);
+    const off = new OfflineAudioContext(1, len, 16000);
+    const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
+    const rendered = await off.startRendering();
+    return rendered.getChannelData(0);
+  }
+  function chunksToWords(chunks) {
+    const words = [];
+    for (const c of chunks || []) {
+      const text = (c.text || '').trim(); if (!text) continue;
+      let [start, end] = c.timestamp || [0, null];
+      if (end === null || end === undefined || end <= start) end = start + Math.max(0.4, text.split(/\s+/).length * 0.35);
+      const parts = text.split(/\s+/);
+      const each = (end - start) / parts.length;
+      parts.forEach((w, i) => words.push({ text: w, start: start + i * each, end: start + (i + 1) * each }));
+    }
+    return words;
+  }
+  async function autoTranscribe(file) {
+    mode = 'loading'; timedWords = null; lastRendered = null; renderLyrics();
+    autoStatus.textContent = '⏳ AI gana sun raha hai... pehli dafa model download hoga, thora wait karein';
+    try {
+      const [transcriber, samples] = await Promise.all([loadTranscriber(), decodeTo16k(file)]);
+      autoStatus.textContent = '⏳ Lyrics likhe ja rahe hain... gana jitna lamba, utna time lagega';
+      const out = await transcriber(samples, {
+        chunk_length_s: 30, stride_length_s: 5,
+        return_timestamps: 'word', task: 'transcribe'
+      });
+      let words = chunksToWords(out.chunks);
+      if (!words.length && out.text) throw new Error('timestamps nahi mile');
+      if (!words.length) throw new Error('awaz samajh nahi ayi');
+      timedWords = words; mode = 'auto'; lastRendered = null;
+      lyricsInput.value = words.map(w => w.text).join(' ');
+      autoStatus.textContent = '✅ Auto lyrics tayyar hain — jo bola jayega wohi usi waqt likha ayega';
+      vid.currentTime = 0; vid.play().catch(() => {}); renderLyrics();
+    } catch (err) {
+      console.warn('Auto lyrics fail:', err);
+      mode = 'paste'; lastRendered = null; renderLyrics();
+      autoStatus.textContent = '⚠️ Auto lyrics nahi chale (phone/internet slow ho sakta hai) — neeche lyrics paste karke Lyrics Lagao dabayein';
+    }
+  }
 
   uploadBtn.addEventListener('click', () => fileInput.click());
 
@@ -260,8 +336,10 @@ Lyrics likhte jayein yunhi</textarea>
     const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     fileInfo.textContent = file.name + ' · ' + sizeMb + ' MB';
     currentFileName = file.name;
+    currentFile = file;
     lastRendered = null;
     renderLyrics();
+    autoTranscribe(file);
   });
 </script>
 </body>
